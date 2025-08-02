@@ -1,52 +1,66 @@
-import { useEffect } from "react";
+import React, { useState } from "react";
 import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import Login from "./components/Login";
+import Layout from "./components/Layout";
+import Dashboard from "./components/Dashboard";
+import Projects from "./components/Projects";
+import LeaveManagement from "./components/LeaveManagement";
+import TeamManagement from "./components/TeamManagement";
+import { Toaster } from "./components/ui/toaster";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+function App() {
+  const [user, setUser] = useState(null);
+  const [userRole, setUserRole] = useState(null);
+  const [currentPage, setCurrentPage] = useState('dashboard');
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+  const handleLogin = (role, userData) => {
+    setUserRole(role);
+    setUser(userData);
+    setCurrentPage('dashboard');
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    setUserRole(null);
+    setCurrentPage('dashboard');
+  };
+
+  const renderContent = () => {
+    switch (currentPage) {
+      case 'dashboard':
+        return <Dashboard user={user} userRole={userRole} />;
+      case 'projects':
+        return <Projects user={user} userRole={userRole} />;
+      case 'leave':
+        return <LeaveManagement user={user} userRole={userRole} />;
+      case 'team':
+        return userRole === 'admin' ? <TeamManagement user={user} userRole={userRole} /> : <Dashboard user={user} userRole={userRole} />;
+      default:
+        return <Dashboard user={user} userRole={userRole} />;
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  if (!user) {
+    return (
+      <div className="App">
+        <Login onLogin={handleLogin} />
+        <Toaster />
+      </div>
+    );
+  }
 
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
-
-function App() {
   return (
     <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <Layout
+        user={user}
+        userRole={userRole}
+        currentPage={currentPage}
+        onPageChange={setCurrentPage}
+        onLogout={handleLogout}
+      >
+        {renderContent()}
+      </Layout>
+      <Toaster />
     </div>
   );
 }
